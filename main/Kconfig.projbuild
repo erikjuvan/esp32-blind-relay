@@ -1,0 +1,27 @@
+menu "Blind relay"
+
+config BLIND_RELAY_WIFI_SSID
+    string "Wi-Fi SSID"
+    default ""
+    help
+        Name of the local 2.4 GHz WPA2 or WPA3 network.
+
+config BLIND_RELAY_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+
+config BLIND_RELAY_ACCESS_KEY
+    string "Relay access key"
+    default ""
+    help
+        Generate a random key of 32 to 64 hexadecimal characters.
+        The browser and HTTP client need this key to change the relay.
+
+config BLIND_RELAY_ACTIVE_LOW
+    bool "Relay input is active low"
+    default n
+    help
+        Enable this only if the relay driver energizes with GPIO25 low.
+        The relay always starts de-energized.
+
+endmenu

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind relay</title>
+<style>
+  body { max-width: 28rem; margin: 3rem auto; padding: 0 1rem; font: 1rem system-ui; }
+  input, button { box-sizing: border-box; padding: .6rem; font: inherit; }
+  input { display: block; width: 100%; margin: .4rem 0 1rem; }
+  button { margin-right: .4rem; }
+</style>
+<h1>Blind relay</h1>
+<p id="state" role="status">Reading relay state…</p>
+<form id="controls">
+  <label for="key">Relay access key</label>
+  <input id="key" type="password" autocomplete="off" required
+         pattern="[0-9a-fA-F]{32,64}" maxlength="64">
+  <button type="submit" value="1" disabled>Relay on</button>
+  <button type="submit" value="0" disabled>Relay off</button>
+  <button id="refresh" type="button">Refresh</button>
+</form>
+<p id="error" role="alert"></p>
+<script>
+  const form = document.querySelector('#controls');
+  const key = document.querySelector('#key');
+  const state = document.querySelector('#state');
+  const error = document.querySelector('#error');
+  const refresh = document.querySelector('#refresh');
+
+  async function update(value) {
+    const buttons = form.querySelectorAll('button');
+    buttons.forEach(button => button.disabled = true);
+    error.textContent = '';
+    try {
+      const options = { cache: 'no-store', signal: AbortSignal.timeout(5000) };
+      if (value !== undefined) {
+        options.method = 'POST';
+        options.headers = { 'X-Relay-Key': key.value };
+        options.body = value;
+      }
+      const response = await fetch('/api/relay', options);
+      if (!response.ok) throw new Error(await response.text());
+      const relay = await response.json();
+      state.textContent = `Relay ${relay.on ? 'on' : 'off'} · GPIO${relay.gpio} = ${relay.level}`;
+    } catch (failure) {
+      state.textContent = 'Relay state unconfirmed';
+      error.textContent = failure.message;
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (event.submitter && !event.submitter.disabled) update(event.submitter.value);
+  });
+  refresh.addEventListener('click', () => update());
+  update();
+</script>
+</html>
